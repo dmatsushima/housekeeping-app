@@ -13,18 +13,13 @@ class HouseKeepingController extends Controller
      */
     public function index()
     {
-        $housekeepings = HouseKeeping::with('category')->orderBy('date', 'desc')->paginate(5);
-        $income = HouseKeeping::where('category_id', 6)->sum('price');
-        $payment = HouseKeeping::where('category_id', '!=',  6)->sum('price');
-        return view ('housekeeping.index', compact('housekeepings', 'income', 'payment'));
-    }
+        $housekeepings = auth()->user()->housekeepings()->with('category')->orderBy('date', 'desc')->paginate(5);
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        //
+        $income = auth()->user()->housekeepings()->where('category_id', 6)->sum('price');
+        $payment = auth()->user()->housekeepings()->where('category_id', '!=', 6)->sum('price');
+        $categories = Category::all();
+
+        return view('housekeepings.index',  compact('housekeepings', 'income', 'payment', 'categories'));
     }
 
     /**
@@ -34,31 +29,24 @@ class HouseKeepingController extends Controller
     {
         $validated = $request->validate([
             'date' => 'required|date',
-            'category' => 'required|numeric',
+            'category_id' => 'required|numeric',
             'price' => 'required|numeric',
         ]);
 
-        $result = HouseKeeping::create([
+        $result = auth()->user()->housekeepings()->create([
             'date' => $request->date,
-            'category_id' => $request->category,
+            'category_id' => $request->category_id,
             'price' => $request->price
         ]);
 
-        if (!empty($result)){
+        if ($result) {
             session()->flash('flash_message', '支出を登録しました。');
-        }else{
+        } else {
             session()->flash('flash_error_message', '支出を登録できませんでした。');
         }
 
-        return redirect('/');
-    }
+        return redirect()->route('housekeepings.index');
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        //
     }
 
     /**
@@ -66,8 +54,8 @@ class HouseKeepingController extends Controller
      */
     public function edit(string $id)
     {
-        $housekeeping = HouseKeeping::find($id);
-        return view('housekeeping.edit', compact('housekeeping'));
+        $housekeeping = auth()->user()->housekeepings()->findOrFail($id);
+        return view('housekeepings.edit', compact('housekeeping'));
     }
 
     /**
@@ -81,19 +69,21 @@ class HouseKeepingController extends Controller
             'price' => 'required|numeric',
         ]);
 
-        $hasData = Housekeeping::where('id', '=', $request->id);
-        if($hasData->exists()){
-            $hasData->update([
+        $housekeeping = auth()->user()->housekeepings()->find($request->id);
+
+        if ($housekeeping) {
+            $housekeeping->update([
                 'date' => $request->date,
                 'category_id' => $request->category_id,
                 'price' => $request->price
             ]);
             session()->flash('flash_message', '支出を更新しました。');
-        }else{
+        } else {
             session()->flash('flash_error_message', '支出を更新できませんでした。');
         }
 
-        return redirect('/');
+        return redirect()->route('housekeepings.index');
+
     }
 
     /**
@@ -101,9 +91,12 @@ class HouseKeepingController extends Controller
      */
     public function destroy(string $id)
     {
-        $housekeeping = HouseKeeping::find($id);
+        $housekeeping = auth()->user()->housekeepings()->findOrFail($id);
         $housekeeping->delete();
+
         session()->flash('flash_message', '支出を削除しました。');
-        return redirect('/');
+        return redirect()->route('housekeepings.index');
+
     }
 }
+

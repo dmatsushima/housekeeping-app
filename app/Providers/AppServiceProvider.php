@@ -21,11 +21,16 @@ class AppServiceProvider extends ServiceProvider
      * Bootstrap any application services.
      */
     public function boot(): void
-    {
-        Paginator::useBootstrapFive();
-        Paginator::useBootstrapFour();
+{
+    Paginator::useBootstrapFive();
+    Paginator::useBootstrapFour();
+
+    // テーブルが存在する場合のみ共有
+    if (\Schema::hasTable('categories')) {
         View::share('categories', $this->shareCategories());
     }
+}
+
 
     private function shareCategories(){
         return Category::all();
